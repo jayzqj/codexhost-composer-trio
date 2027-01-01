@@ -63,7 +63,15 @@ export function activate(api){
   .entry,.row{justify-content:space-between;padding-inline:13px}
   .option svg,.entry svg,small,select,.note{color:var(--sub)}
   svg{flex:none}
-  .option:not(.active):not(:hover):not(:focus-visible) svg:last-child{visibility:hidden}
+  .option:not(.active) svg:last-child{visibility:hidden}
+  .option.active{
+    --accent:light-dark(#185dc2,#97c4ff);
+    background:light-dark(#deecff,#193961);
+    color:light-dark(#102d54,#f4f8ff);
+    box-shadow:inset 0 0 0 1px light-dark(#77a9f0,#5289cc),inset 4px 0 var(--accent)
+  }
+  .option.active svg{color:var(--accent);stroke-width:2.2}
+  @media(forced-colors:active){.option.active{outline:2px solid Highlight;outline-offset:-2px}}
   .separator{width:1px;height:18px;background:var(--soft)}
   hr{border:0;border-top:1px solid var(--soft);margin:5px 13px}
   select,.value{max-width:65%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
@@ -600,12 +608,17 @@ export function activate(api){
     s?.items.forEach((item,i)=>{
       const b=btn(pane,item,()=>fill(i),'arrow','option'+(idx===i?' active':''))
       icon(b,'enter');b.title=item+' · '+(s.model||'')+' · '+levels[prefs.effort]
-      b.onmouseenter=()=>highlight(i)
+      if(idx===i)b.setAttribute('aria-current','true')
+      b.onmouseenter=b.onfocus=()=>highlight(i)
     })
   }
   function highlight(i){
     idx=i
-    pane.querySelectorAll('.option').forEach((b,n)=>b.classList.toggle('active',n===idx))
+    pane.querySelectorAll('.option').forEach((b,n)=>{
+      b.classList.toggle('active',n===idx)
+      if(n===idx)b.setAttribute('aria-current','true')
+      else b.removeAttribute('aria-current')
+    })
   }
   function undo(){
     if(state?.history.length&&!state.busy){learn('回退');state.items=state.history.shift();idx=0;state.msg='';render()}
