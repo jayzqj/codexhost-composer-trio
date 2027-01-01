@@ -29,4 +29,4 @@ jobs:
           file="composer-trio-$version.zip"
           zip -X "$file" manifest.json desktop.js web/index.mjs backend/index.mjs README.md icon.png
           unzip -t "$file"
-          gh release create "v$version" "$file" icon.png --target "$GITHUB_SHA" --title "下一句 · 智能追问 v$version" --notes "增强追问列表选中行的底色、侧边条和图标对比度，鼠标和方向键共用同一高亮，适配深浅色及高对比度模式。下载下方 composer-trio-$version.zip，在插件中心导入。"
+          gh release create "v$version" "$file" icon.png --target "$GITHUB_SHA" --title "下一句 · 智能追问 v$version" --notes "星光提示在图标上方显示，已绑定的快捷键以独立标签显示，未绑定时隐藏。下载下方 composer-trio-$version.zip，在插件中心导入。"

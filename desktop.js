@@ -297,7 +297,7 @@ define({activate(api){
     if(!/^(?:[1-9]|1\d|20)$/.test(prefs.rounds))prefs.rounds='5'
     if(!/^(?:[1-9]\d*)?$/.test(prefs.lengthHint))prefs.lengthHint='100'
     bindKeys()
-    star.title='追问建议 · '+(prefs[autoKey]?'自动生成已开':'手动生成')+' · '+prefs.key_generate
+    hideHint()
     star.setAttribute('aria-expanded',String(!!view))
     mount()
   }
@@ -332,6 +332,7 @@ define({activate(api){
   }
   function page(v,title,back){
     dismissPreview()
+    hideHint()
     view=v;pane.replaceChildren();pane.scrollTop=0
     star.setAttribute('aria-expanded','true');star.onmouseleave();position()
     const h=node('header',pane)
@@ -697,6 +698,41 @@ define({activate(api){
     if(fn){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)fn()}
   }
   const opts={capture:true,signal:api.signal}
+  let hintTimer,hint
+  function hideHint(){
+    clearTimeout(hintTimer)
+    star.removeAttribute('aria-describedby')
+    hint?.remove()
+    hint=null
+  }
+  function showHint(){
+    hideHint()
+    if(view)return
+    hintTimer=setTimeout(()=>{
+      if(view||!star.isConnected||api.signal.aborted)return
+      const r=star.getBoundingClientRect()
+      if(!r.width||!r.height)return
+      hint=node('div',document.body)
+      hint.setAttribute('role','tooltip')
+      hint.id='composer-trio-star-tooltip'
+      hint.style.cssText='position:fixed;z-index:10002;display:flex;align-items:center;gap:7px;box-sizing:border-box;max-width:calc(100vw - 16px);pointer-events:none;background:#202124;color:white;box-shadow:0 3px 12px #0002;font:500 13px/18px system-ui,"Microsoft YaHei",sans-serif;overflow-wrap:anywhere;'+(web?'border-radius:8px;padding:4px 8px':'border-radius:16px;padding:5px 9px')
+      node('span',hint,'','追问建议 · '+(prefs[autoKey]?'自动生成已开':'手动生成'))
+      const key=prefs.key_generate.trim()
+      if(key&&key.toLowerCase()!=='off'){
+        const badge=node('span',hint,'',key)
+        badge.style.cssText='background:#ffffff38;border-radius:10px;padding:0 6px;font-size:12px'
+      }
+      const left=Math.min(innerWidth-hint.offsetWidth-8,r.left+(r.width-hint.offsetWidth)/2)
+      hint.style.left=Math.max(8,left)+'px'
+      hint.style.top=Math.max(4,r.top-hint.offsetHeight-(web?8:5))+'px'
+      star.setAttribute('aria-describedby',hint.id)
+    },300)
+  }
+  star.addEventListener('mouseenter',showHint)
+  star.addEventListener('focus',showHint)
+  for(const event of ['mouseleave','blur','click'])star.addEventListener(event,hideHint)
+  for(const event of ['blur','resize','pointerdown','keydown'])window.addEventListener(event,hideHint,opts)
+  api.track(hideHint)
   window.addEventListener('keydown',key,opts)
   window.addEventListener('pointerdown',e=>{if(view&&!e.composedPath().includes(box)&&!dock.contains(e.target))close()},opts)
   window.addEventListener('compositionstart',e=>{if(e.target===editor){composing=true;close()}},opts)
@@ -723,6 +759,7 @@ define({activate(api){
   pane.addEventListener('scroll',dismissPreview)
   const timer=setInterval(()=>{
     mount()
+    if(hint&&!star.isConnected)hideHint()
     if(view){
       if(editor!==composer()||view==='list'&&state&&context()?.key!==state.key)close()
       else position()
