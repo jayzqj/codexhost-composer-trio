@@ -93,6 +93,11 @@ export function activate(api){
   .deleteCard .confirm{color:white;background:#bc3037}
   .deleteCard .confirm:hover{background:#a3232b}
   .deleteCard button:focus-visible{outline:2px solid #548acf;outline-offset:2px}
+  .draftBar{position:sticky;bottom:-5px;background:Canvas;display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:8px 5px 6px;border-top:1px solid var(--soft);margin-top:5px}
+  .draftBar small{flex:1 0 150px;font-size:12px}
+  .draftBar button{padding:5px 10px;font-size:13px}
+  .draftBar div{display:flex;gap:4px;margin-left:auto}
+  section:has(.draftBar){scroll-padding-bottom:84px}
   .pair:hover{background:var(--hover)}
   .pair>button{min-height:34px;min-width:34px;justify-content:center}
   .pair>button.grow{justify-content:start}
@@ -341,6 +346,7 @@ export function activate(api){
     pane.style.maxHeight=height+'px'
   }
   function page(v,title,back){
+    confirmDraft=null
     dismissDeletion()
     dismissPreview()
     hideHint()
@@ -611,17 +617,36 @@ export function activate(api){
     copy.querySelectorAll('[data-instant-prediction],.ProseMirror-widget:not([data-mention]),.ProseMirror-trailingBreak').forEach(x=>x.remove())
     return copy.textContent.replace(/[\u200b\ufeff]/g,'')||copy.querySelector('img,[contenteditable="false"]')?.outerHTML||''
   }
+  function keepDraft(){
+    confirmDraft=null
+    pane.querySelector('.draftBar')?.remove()
+    if(shadow.activeElement==null&&document.activeElement!==editor)editor.focus({preventScroll:true})
+  }
+  function askDraft(i,old){
+    highlight(i)
+    let bar=pane.querySelector('.draftBar')
+    if(!bar){
+      bar=node('footer',pane,'draftBar')
+      node('small',bar).setAttribute('role','status')
+      const actions=node('div',bar)
+      btn(actions,'保留草稿',keepDraft)
+      btn(actions,'替换为这条建议',()=>{
+        if(confirmDraft?.bar===bar)fill(confirmDraft.i,true)
+      },'','primary')
+    }
+    confirmDraft={bar,i,old,text:state.items[i]}
+    bar.firstChild.textContent='已选第 '+(i+1)+' 条 · 替换后不会发送'
+    pane.querySelector('.active')?.scrollIntoView?.({block:'nearest'})
+  }
   function fill(i,confirmed=false){
     if(!state?.items[i]||editor!==composer()||context()?.key!==state.key||blocked(editor)||composing){close();return}
     const old=draft(editor)
-    if(old&&(!confirmed||old!==confirmDraft)){
-      confirmDraft=old
-      page('confirm','保留或替换草稿',render)
-      node('div',pane,'note','输入框已有内容。替换后仍需手动发送。')
-      btn(pane,'保留草稿',render)
-      btn(pane,'替换为这条建议',()=>fill(i,true))
+    if(confirmed&&(confirmDraft?.old!==old||confirmDraft?.text!==state.items[i])){
+      keepDraft()
+      notice('草稿或建议已变化，请重新选择')
       return
     }
+    if(old&&!confirmed){askDraft(i,old);return}
     const text=state.items[i]
     editor.focus({preventScroll:true})
     if(document.activeElement!==editor){notice('请先聚焦输入框');return}
@@ -657,7 +682,7 @@ export function activate(api){
       const b=btn(pane,item,()=>fill(i),'arrow','option'+(idx===i?' active':''))
       icon(b,'enter');b.title=item+' · '+(s.model||'')+' · '+levels[prefs.effort]
       if(idx===i)b.setAttribute('aria-current','true')
-      b.onmouseenter=b.onfocus=()=>highlight(i)
+      b.onmouseenter=b.onfocus=()=>{if(!confirmDraft)highlight(i)}
     })
   }
   function highlight(i){
@@ -719,6 +744,9 @@ export function activate(api){
     }
   }
   function key(e){
+    if(confirmDraft&&!e.isComposing&&e.key==='Escape'){
+      e.preventDefault();e.stopImmediatePropagation();keepDraft();return
+    }
     if(deletion){
       if(e.key==='Escape'||e.key==='Tab'){
         e.preventDefault();e.stopImmediatePropagation()
@@ -742,13 +770,16 @@ export function activate(api){
     if(action==='generate')fn=toggle
     if(action==='refresh')fn=()=>open(true)
     if(action==='auto')fn=()=>save({[autoKey]:!prefs[autoKey]},()=>{if(view==='settings')settings()})
-    if(view&&action==='dismiss')fn=close
+    if(view&&action==='dismiss')fn=confirmDraft?keepDraft:close
     if(view==='list'&&state?.items.length){
       if(action==='undo')fn=undo
-      if(action==='accept')fn=()=>fill(idx)
+      if(action==='accept'&&!confirmDraft)fn=()=>fill(idx)
+      if(confirmDraft&&e.code==='Tab'&&!parts.length)fn=()=>confirmDraft.bar.querySelector('button').focus()
       if(!parts.length&&['ArrowUp','ArrowDown'].includes(e.code))fn=()=>{
         const n=state.items.length
-        highlight((idx+(e.code==='ArrowUp'?-1:1)+n)%n)
+        const next=(idx+(e.code==='ArrowUp'?-1:1)+n)%n
+        if(confirmDraft)fill(next)
+        else highlight(next)
         pane.querySelector('.active')?.scrollIntoView?.({block:'nearest'})
       }
     }
