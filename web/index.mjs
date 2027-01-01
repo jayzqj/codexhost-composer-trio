@@ -134,9 +134,16 @@ export function activate(api){
       webMount?.dispose();webMount=null;dock.remove();return
     }
     // Host's composer-dock is the status strip below the card.
-    // Keep the trigger in the active editor's mode row when available.
+    // Prefer the desktop screenshot button, then the mode row.
     const editor=webEditor()
     const card=editor.closest('[class*="_card_"],[data-composer-seat]')
+    const capture=card&&[...card.querySelectorAll('button[aria-label],button[title]')].find(b=>
+      /^(桌面截图|桌面截圖|Desktop screenshot|Capture desktop|Take (?:a )?screenshot|Screenshot)$/i.test((b.getAttribute('aria-label')||b.title||'').trim())&&shown(b))
+    if(capture){
+      if(webMount){webMount.dispose();webMount=null}
+      if(capture.previousElementSibling!==dock)capture.before(dock)
+      return
+    }
     const row=card&&[...card.querySelectorAll('[class*="_modes_"],[data-composer-modes]')].find(x=>shown(x)&&x.querySelector('button'))
     if(row){
       if(webMount){webMount.dispose();webMount=null}

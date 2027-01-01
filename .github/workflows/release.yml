@@ -29,4 +29,4 @@ jobs:
           file="composer-trio-$version.zip"
           zip -X "$file" manifest.json desktop.js web/index.mjs backend/index.mjs README.md icon.png
           unzip -t "$file"
-          gh release create "v$version" "$file" icon.png --target "$GITHUB_SHA" --title "下一句 · 智能追问 v$version" --notes "Host 星光移到权限选项前。缩小追问弹框，等待回复时只保留提示和设置，完整建议自动换行。下载下方 composer-trio-$version.zip，在插件中心导入。"
+          gh release create "v$version" "$file" icon.png --target "$GITHUB_SHA" --title "下一句 · 智能追问 v$version" --notes "Host 桌面版的星光移至桌面截图按钮左侧。没有截图按钮时保留权限选项前的入口。下载下方 composer-trio-$version.zip，在插件中心导入。"
