@@ -29,4 +29,4 @@ jobs:
           file="composer-trio-$version.zip"
           zip -X "$file" manifest.json desktop.js web/index.mjs backend/index.mjs README.md icon.png
           unzip -t "$file"
-          gh release create "v$version" "$file" icon.png --target "$GITHUB_SHA" --title "下一句 · 智能追问 v$version" --notes "星光提示在图标上方显示，已绑定的快捷键以独立标签显示，未绑定时隐藏。下载下方 composer-trio-$version.zip，在插件中心导入。"
+          gh release create "v$version" "$file" icon.png --target "$GITHUB_SHA" --title "下一句 · 智能追问 v$version" --notes "删除模板时保留原面板，在面板内弹出确认卡。取消时保留编辑内容，支持 Esc 取消和列表滚动位置恢复。下载下方 composer-trio-$version.zip，在插件中心导入。"

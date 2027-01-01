@@ -85,6 +85,14 @@ export function activate(api){
   .preview{position:fixed;z-index:2;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;background:Canvas;color:CanvasText;border:1px solid #8884;box-shadow:0 6px 22px #0002;border-radius:13px;font:14px/1.65 system-ui,sans-serif;padding:14px 16px}
   .preview strong{display:block;margin-bottom:6px}
   .danger:hover,.danger:focus-visible{background:#d332321a;color:light-dark(#a51e24,#ff9999)}
+  .deleteShade{position:absolute;inset:0;display:grid;place-items:center;background:#10182830;border-radius:18px;padding:8px;overflow:hidden}
+  .deleteCard{background:Canvas;color:CanvasText;max-height:100%;overflow:auto;overscroll-behavior:contain;width:min(320px,100%);min-width:0;padding:16px;border:1px solid #8884;border-radius:14px;box-shadow:0 6px 28px #0002;font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+  .deleteCard .note{font-size:13px;padding:6px 0 0;color:color-mix(in srgb,CanvasText 76%,Canvas)}
+  .deleteCard footer{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+  .deleteCard button{padding:5px 14px;background:#8882}
+  .deleteCard .confirm{color:white;background:#bc3037}
+  .deleteCard .confirm:hover{background:#a3232b}
+  .deleteCard button:focus-visible{outline:2px solid #548acf;outline-offset:2px}
   .pair:hover{background:var(--hover)}
   .pair>button{min-height:34px;min-width:34px;justify-content:center}
   .pair>button.grow{justify-content:start}
@@ -315,6 +323,7 @@ export function activate(api){
     finally{saving=false;done()}
   }
   function close(){
+    dismissDeletion()
     dismissPreview()
     view='';confirmDraft=null;box.style.display='none';star.setAttribute('aria-expanded','false');star.onmouseleave()
   }
@@ -332,6 +341,7 @@ export function activate(api){
     pane.style.maxHeight=height+'px'
   }
   function page(v,title,back){
+    dismissDeletion()
     dismissPreview()
     hideHint()
     view=v;pane.replaceChildren();pane.scrollTop=0
@@ -446,15 +456,52 @@ export function activate(api){
       tip.hidden=false;tip.scrollTop=0
     },300)
   }
-  function removeTemplate(t){
+  let deletion
+  function dismissDeletion(restore=false){
+    if(!deletion)return
+    const {layer,trigger}=deletion
+    deletion=null
+    layer.remove()
+    pane.removeAttribute('inert')
+    if(restore)trigger?.focus({preventScroll:true})
+  }
+  function removeTemplate(t,trigger){
+    if(deletion)return
+    dismissPreview()
     const custom=t.id.startsWith('user-')
     const next=templates().find(v=>v.id!==t.id)
-    page('delete','确认删除模板？',preferences)
-    node('div',pane,'note','「'+t.name+'」'+(custom?'删除后无法恢复。':'从列表移除，可随时恢复。'))
-    if(t.id===activeTemplate().id)node('div',pane,'note',next?'将使用「'+next.name+'」。':'将不使用额外的模板指令。')
-    const actions=node('div',pane,'row')
-    btn(actions,'取消',preferences)
-    btn(actions,'确认删除',()=>modify({op:custom?'delete':'removeBuiltin',id:t.id,fallback:next?.id||''},preferences),'','danger')
+    const scroll=view==='preferences'?pane.scrollTop:0
+    const layer=node('div',shadow,'deleteShade')
+    const dialog=node('div',layer,'deleteCard')
+    dialog.setAttribute('role','alertdialog')
+    dialog.setAttribute('aria-modal','true')
+    dialog.setAttribute('aria-labelledby','deleteTitle')
+    dialog.setAttribute('aria-describedby','deleteInfo')
+    node('strong',dialog,'','删除模板？').id='deleteTitle'
+    const info=node('div',dialog,'note','「'+t.name+'」'+(custom?'删除后无法恢复。':'将从列表移除，可随时恢复。'))
+    info.id='deleteInfo'
+    if(t.id===activeTemplate().id)node('div',info,'',next?'将使用「'+next.name+'」。':'将不使用额外的模板指令。')
+    const actions=node('footer',dialog)
+    const cancel=btn(actions,'取消',()=>dismissDeletion(true))
+    const confirm=btn(actions,'确认删除',async()=>{
+      if(deletion?.layer!==layer||deletion.busy)return
+      deletion.busy=true
+      cancel.disabled=confirm.disabled=true
+      await modify({op:custom?'delete':'removeBuiltin',id:t.id,fallback:next?.id||''},()=>{
+        if(deletion?.layer!==layer)return
+        preferences()
+        pane.scrollTop=scroll
+      })
+      if(deletion?.layer===layer){
+        deletion.busy=false
+        cancel.disabled=confirm.disabled=false
+        cancel.focus({preventScroll:true})
+      }
+    },'','confirm')
+    deletion={layer,trigger,busy:false,cancel,confirm}
+    pane.setAttribute('inert','')
+    layer.onclick=e=>{if(e.target===layer&&!deletion?.busy)dismissDeletion(true)}
+    cancel.focus({preventScroll:true})
   }
   function preferences(){
     page('preferences','预测偏好',settings)
@@ -475,7 +522,7 @@ export function activate(api){
       const mark=node('span',pick,'tick',chosen?'✓':'');pick.prepend(mark)
       if(t.id==='general')node('small',pick,'badge','默认')
       btn(row,'编辑 '+t.name,()=>editTemplate(t),'pencil','',true)
-      btn(row,'删除 '+t.name,()=>removeTemplate(t),'trash','danger',true)
+      btn(row,'删除 '+t.name,e=>removeTemplate(t,e.currentTarget),'trash','danger',true)
     }
     if(library.removed?.length)btn(pane,'恢复内置模板',()=>modify({op:'restore'},preferences),'','link')
     node('small',pane,'note','悬停或聚焦模板名预览全文，点铅笔查看或编辑。')
@@ -496,7 +543,7 @@ export function activate(api){
       toggle.setAttribute('role','switch');toggle.setAttribute('aria-checked',String(use))
     }
     const actions=node('div',pane,'row')
-    if(t)btn(actions,'删除模板',()=>removeTemplate(t),'','danger')
+    if(t)btn(actions,'删除模板',e=>removeTemplate(t,e.currentTarget),'','danger')
     node('span',actions,'grow')
     btn(actions,'取消',preferences)
     const submit=btn(actions,copy?'另存并使用':'保存模板',async()=>{
@@ -672,6 +719,15 @@ export function activate(api){
     }
   }
   function key(e){
+    if(deletion){
+      if(e.key==='Escape'||e.key==='Tab'){
+        e.preventDefault();e.stopImmediatePropagation()
+        if(deletion.busy)return
+        if(e.key==='Escape')dismissDeletion(true)
+        else (shadow.activeElement===deletion.cancel?deletion.confirm:deletion.cancel).focus()
+      }
+      return
+    }
     if(e.key==='Escape'&&!tip.hidden){e.preventDefault();e.stopImmediatePropagation();dismissPreview();return}
     if(e.isComposing||composing||e.defaultPrevented||e.getModifierState?.('AltGraph'))return
     if(e.composedPath().includes(box)||shadow.contains(e.target)){
@@ -745,7 +801,7 @@ export function activate(api){
       if(api.signal.aborted||!data?.templates)return
       const changed=JSON.stringify([library.selected,library.templates,library.removed])!==JSON.stringify([data.selected,data.templates,data.removed])
       library=data
-      if(changed&&view==='preferences')preferences()
+      if(changed&&!deletion&&view==='preferences')preferences()
       if(changed&&view==='settings')settings()
     }catch{if(!api.signal.aborted)notice('未能同步模板，请检查扩展后端')}
   }
