@@ -1,14 +1,15 @@
 {
   "manifestVersion": 2,
   "id": "composer-trio",
-  "version": "0.5.0",
+  "version": "0.6.0",
+  "icon": "icon.png",
   "name": {
-    "en": "Composer Trio",
-    "zh-CN": "三条追问 · 桌面版"
+    "en": "Next Line · Follow-up Suggestions",
+    "zh-CN": "下一句 · 智能追问"
   },
   "description": {
-    "en": "Three follow-ups via Magpie",
-    "zh-CN": "点击星光查看追问建议。支持模型跟随、自定义偏好和快捷键录制，需本机 Magpie。"
+    "zh-CN": "根据最近几轮对话，在 Codex 桌面输入框上方推荐下一句。点击星光查看 1–5 条建议，一键填入、换批或回退。支持自定义模板与快捷键，需本机 Magpie。",
+    "en": "Predict 1–5 follow-ups above the Codex Desktop composer. Includes editable templates, keyboard shortcuts and batch history. Requires local Magpie."
   },
   "author": "jayzqj",
   "repository": "https://github.com/jayzqj/codexhost-composer-trio",
@@ -125,10 +126,46 @@
       "key": "guidance",
       "label": {
         "en": "guidance",
-        "zh-CN": "自定义预测偏好"
+        "zh-CN": "旧版预测偏好（在预测偏好中选择使用）"
       },
       "type": "string",
       "default": ""
+    },
+    {
+      "key": "rounds",
+      "type": "string",
+      "label": {
+        "en": "rounds",
+        "zh-CN": "上下文轮数（1–20）"
+      },
+      "default": "5"
+    },
+    {
+      "key": "lengthHint",
+      "type": "string",
+      "label": {
+        "en": "lengthHint",
+        "zh-CN": "建议字数（留空不限）"
+      },
+      "default": "100"
+    },
+    {
+      "key": "imitate",
+      "type": "boolean",
+      "label": {
+        "en": "imitate",
+        "zh-CN": "模仿我的表达习惯"
+      },
+      "default": true
+    },
+    {
+      "key": "learn",
+      "type": "boolean",
+      "label": {
+        "en": "learn",
+        "zh-CN": "本地偏好学习"
+      },
+      "default": false
     }
   ],
   "desktop": {
@@ -138,5 +175,14 @@
   "backend": {
     "apiVersion": 1,
     "entry": "backend/index.mjs"
+  },
+  "categories": [
+    "workflow",
+    "tools",
+    "interface"
+  ],
+  "details": {
+    "zh-CN": "点击「自定义」旁的星光，选择一条建议填入输入框，检查后再发送。打开齿轮设置可开启自动生成、搜索模型、录制快捷键。默认跟随会话模型，中等推理，每批 3 条，参考最近 5 轮，建议每条 100 字内。支持 6 套内置模板、个人模板、模仿表达习惯及可选本地偏好学习。\n\n仅适用于通过 Codex Host 加载的 Codex Desktop，要求本机 Magpie 和兼容的 ~/.codex/config.toml 配置。预测会将所选上下文和偏好交给本机 Magpie 转发至上游，可能产生费用。自动生成及本地学习默认关闭。详见仓库 README。",
+    "en": "Click the sparkle beside permissions to choose a follow-up. Nothing is sent automatically to the conversation. Adjust the model, history depth, shortcuts and six editable templates under Settings. Requires Codex Desktop via Codex Host and local Magpie configured in ~/.codex/config.toml. Context and preferences are forwarded to the configured provider and may incur charges. Auto-generation and local learning are off by default."
   }
 }

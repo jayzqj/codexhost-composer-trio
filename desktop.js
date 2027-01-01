@@ -1,6 +1,16 @@
 define({activate(api){
   const cache=new Map()
-  let prefs={"showManualTrigger":true,"enabled":false,"tabAccept":true,"modelOverride":"","key_generate":"Alt+G","key_refresh":"Alt+R","key_undo":"Alt+Z","key_auto":"Alt+Shift+G","key_accept":"Tab","key_dismiss":"Esc","effort":"medium","count":"3","guidance":""}
+  let prefs={rounds:"5",lengthHint:"100",imitate:true,learn:false,"showManualTrigger":true,"enabled":false,"tabAccept":true,"modelOverride":"","key_generate":"Alt+G","key_refresh":"Alt+R","key_undo":"Alt+Z","key_auto":"Alt+Shift+G","key_accept":"Tab","key_dismiss":"Esc","effort":"medium","count":"3","guidance":""}
+  const builtin=[
+    ['general','综合助手',`站在我的角度，结合当前目标、进度、已完成的操作和未解决的问题，预测我下一条最可能输入的消息。优先主动推进，实际验证并修复发现的问题，避免不必要的解释和重复确认。
+需求阶段补充需求、研究可行性、比较方案；设计阶段优化布局和交互、先看效果图；开发阶段实现功能、完善细节；排查阶段定位、修复和复测；完成阶段检查遗漏、验收、打包部署或发布。
+按顺序优先考虑：最可能立即发送的一句话、值得验证或改进的具体操作、有实际使用价值的延伸需求。引用项目、界面和技术细节，可以把紧密相关的操作合并为一句话。避免重复已完成的工作、客套话和空泛追问。每条都可直接作为用户消息发送。`],
+    ['dev','全能开发助手',`根据当前任务目标和进度，预测用户会直接交给 Codex 的具体指令。优先推动下一步实现，其次补足验证或遗漏，最后考虑实用的后续优化。开发任务关注功能、缺陷、边界情况、运行测试、性能、界面与部署。排查任务紧扣定位、验证和修复；已完成任务关注验收和潜在问题。使用直接口语，不要求重复已完成的操作。`],
+    ['voice','日常口吻',`像日常聊天一样自然、直接地提出下一步要求。可以使用“你研究下”“能否支持”“这个有问题，你排查下”“先设计出来我看看”等常见说法，不要机械套用。简单任务一句话就好，复杂需求可用逗号连接相关操作。避免过于正式的问句，结合实际进度提出有用的请求。`],
+    ['engineer','高级程序员',`以有经验的软件开发者的视角，结合具体技术栈和模块预测下一步指令。优先关注尚未满足的需求、复现与修复缺陷、边界条件、集成测试、回归验证、性能、资源占用、数据一致性、异常处理和兼容性。按需涉及打包、部署或版本管理。不要为重构而重构，保留必要的英文技术名词。`],
+    ['design','产品与 UI 优化',`从产品经理、设计师和真实用户的视角出发。发现冗余按钮、重复操作、不合理交互和空间浪费。结合界面元素指出具体位置和预期效果，关注视觉层级、信息密度、留白、原生一致性、快捷键和状态记忆。优先考虑最需要的修改和提高效率的改进，重大视觉调整可先要求查看效果图。`],
+    ['brief','极简预测',`只预测最自然、最可能输入的下一句话。优先延续未完任务，兼顾另一种合理操作和容易忽略的方向。使用极简口语，能短则短；避免解释、客套、总结、重复和过度发散。`]
+  ].map(([id,name,text])=>({id,name,text}))
   const names={generate:'打开或收起建议',refresh:'换一批',undo:'上一批',auto:'自动生成开关',accept:'填入建议',dismiss:'收起面板'}
   const levels={low:'低',medium:'中',high:'高',xhigh:'超高'}
   let saving=false,view='',editor,state,idx=0,observed='',since=0,composing=false,models=[],confirmDraft=null
@@ -58,12 +68,19 @@ define({activate(api){
   .switch{border-radius:14px;min-height:24px;width:42px;padding:3px;background:#8888}
   .switch[aria-checked=true]{background:#309a6a;justify-content:end}
   .switch:after{content:"";background:white;width:18px;height:18px;border-radius:50%}
+  .pair{display:flex;align-items:center;border-radius:10px;padding:3px 8px}
+  .selected{background:var(--hover)}
+  .tick{width:16px;color:#3675d6}.badge{background:var(--soft);padding:2px 6px;border-radius:6px}
+  .link{color:light-dark(#135abe,#9bc4ff)}
+  .primary,.primary:hover{background:#125fce;color:white;padding:8px 15px}
+  .field{display:block;padding:10px 12px}.field input,.field textarea{margin:6px 0;width:100%;resize:vertical}
+  .len{width:86px;margin:0 3px}
   .model{display:block;width:100%;padding:8px 12px;overflow-wrap:anywhere}
   small{font-size:12px;display:block}
   @media(max-width:480px){header button{padding:4px;gap:2px}header{gap:2px}.option{gap:6px}}
   `)
   const pane=node('section',shadow)
-  const paths={star:'M9 3Q10 10 17 11Q10 12 9 19Q8 12 1 11Q8 10 9 3Z M18 2V8M15 5H21',undo:'M9 5L3 11L9 17M3 11H15A5 5 0 0 1 15 21H12',refresh:'M20 9A8 8 0 1 0 20 15M20 3V9H14',gear:'M10 2H14L15 5L18 6L21 6L23 10L20 12L21 15L21 18L17 21L14 20L12 22L8 21L7 18L3 17L2 13L4 10L3 7L7 4L9 5Z M16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12',arrow:'M5 19L19 5M6 5H19V18',enter:'M20 5V14H4M9 9L4 14L9 19',back:'M15 5L8 12L15 19',right:'M9 5L16 12L9 19',close:'M5 5L19 19M5 19L19 5',keys:'M2 5H22V19H2Z M6 9h1m3 0h1m3 0h1m3 0h.2M6 12h1m3 0h1m3 0h1m3 0h.2M8 15H16',sliders:'M3 7H8M14 7H21M3 17H12M18 17H21M14 7a3 3 0 1 1-6 0a3 3 0 1 1 6 0M18 17a3 3 0 1 1-6 0a3 3 0 1 1 6 0',db:'M4 6a8 3 0 1 0 16 0a8 3 0 1 0-16 0V18a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0'}
+  const paths={pencil:'M4 16L16 4Q18 2 20 4Q22 6 20 8L8 20L3 21Z M14 6L18 10',star:'M9 3Q10 10 17 11Q10 12 9 19Q8 12 1 11Q8 10 9 3Z M18 2V8M15 5H21',undo:'M9 5L3 11L9 17M3 11H15A5 5 0 0 1 15 21H12',refresh:'M20 9A8 8 0 1 0 20 15M20 3V9H14',gear:'M10 2H14L15 5L18 6L21 6L23 10L20 12L21 15L21 18L17 21L14 20L12 22L8 21L7 18L3 17L2 13L4 10L3 7L7 4L9 5Z M16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12',arrow:'M5 19L19 5M6 5H19V18',enter:'M20 5V14H4M9 9L4 14L9 19',back:'M15 5L8 12L15 19',right:'M9 5L16 12L9 19',close:'M5 5L19 19M5 19L19 5',keys:'M2 5H22V19H2Z M6 9h1m3 0h1m3 0h1m3 0h.2M6 12h1m3 0h1m3 0h1m3 0h.2M8 15H16',sliders:'M3 7H8M14 7H21M3 17H12M18 17H21M14 7a3 3 0 1 1-6 0a3 3 0 1 1 6 0M18 17a3 3 0 1 1-6 0a3 3 0 1 1 6 0',db:'M4 6a8 3 0 1 0 16 0a8 3 0 1 0-16 0V18a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0'}
   function icon(parent,key){
     const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path')
     for(const [k,v] of Object.entries({viewBox:'0 0 24 24',width:17,height:17,fill:'none',stroke:'currentColor','stroke-width':1.7,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':true}))s.setAttribute(k,v)
@@ -109,16 +126,32 @@ define({activate(api){
     if(anchor.nextElementSibling!==dock)anchor.after(dock)
   }
 
-  function context(){
+  function recent(turn){
+    if(!turn||Number(prefs.rounds)<=1)return []
+    const scope=turn.closest('main,[role="main"]')||document
+    const selector=turn.hasAttribute('data-turn-key')?'[data-turn-key]':'[data-octane-turn]'
+    const all=[...scope.querySelectorAll(selector)].filter(shown)
+    const history=[]
+    for(let i=all.indexOf(turn)-1;i>=0&&history.length<Number(prefs.rounds)-1;i--){
+      const t=all[i]
+      if(t.contains(turn))continue
+      const user=t.querySelector('[data-user-message-bubble]')?.innerText?.trim()
+      const answer=[...t.querySelectorAll('[data-local-conversation-final-assistant]:not([data-local-conversation-final-assistant="false"]),[data-final-response]:not([data-final-response="false"])')].filter(shown).at(-1)?.innerText?.trim()
+      if(user&&answer)history.unshift({user:user.slice(-1800),answer:answer.slice(-3500)})
+    }
+    return history
+  }
+  function context(full=false){
     const turns=[...document.querySelectorAll('[data-turn-key],[data-octane-turn]')].filter(shown)
-    const turn=turns.at(-1)
+    const last=turns.at(-1)
+    const turn=last?.closest('[data-turn-key]')||last
     const scope=turn||document
     const final=[...scope.querySelectorAll('[data-local-conversation-final-assistant]:not([data-local-conversation-final-assistant="false"]),[data-final-response]:not([data-final-response="false"])')].filter(shown).at(-1)
     if(!final||scope.querySelector('[data-turn-finishing="true"]'))return
     const bubble=[...scope.querySelectorAll('[data-user-message-bubble]')].filter(shown).at(-1)
     if(bubble && !(bubble.compareDocumentPosition(final)&4))return
-    const user=(bubble?.innerText||'').trim().slice(-800)
-    const answer=(final.innerText||'').trim().slice(-2400)
+    const user=(bubble?.innerText||'').trim().slice(-1800)
+    const answer=(final.innerText||'').trim().slice(-3500)
     if(!answer)return
     const id=turn?.getAttribute('data-turn-key')||turn?.getAttribute('data-octane-turn')||final.getAttribute('data-transcript-key')
     const root=composer()?.closest('[data-codex-composer-root]')
@@ -127,7 +160,7 @@ define({activate(api){
     const selected=(labels.find(shown)||labels[0])?.getAttribute('data-model-selection-label')?.trim()||''
     const override=prefs.modelOverride.trim()
     const threadId=(location.pathname+location.hash).match(/\/local\/([0-9a-f-]{36})(?:[/?#]|$)/i)?.[1]||''
-    return {key:JSON.stringify([location.pathname,location.hash,id,user,answer,prefs.count,prefs.effort,prefs.guidance,override,override?'':selected]),user,answer,id,selected,override,threadId}
+    return {key:JSON.stringify([location.pathname,location.hash,id,user,answer,prefs.count,prefs.effort,prefs.rounds,prefs.lengthHint,prefs.imitate,prefs.learn,activeTemplate().text,override,override?'':selected]),user,answer,id,selected,override,threadId,history:full?recent(turn):[]}
   }
 
   const shortcuts=new Map()
@@ -159,21 +192,24 @@ define({activate(api){
     for(const k of Object.keys(prefs))if(typeof values?.[k]===typeof prefs[k])prefs[k]=values[k]
     if(!Object.hasOwn(levels,prefs.effort))prefs.effort='medium'
     if(!/^[1-5]$/.test(prefs.count))prefs.count='3'
+    if(!/^(?:[1-9]|1\d|20)$/.test(prefs.rounds))prefs.rounds='5'
+    if(!/^(?:[1-9]\d*)?$/.test(prefs.lengthHint))prefs.lengthHint='100'
     bindKeys()
     star.title='追问建议 · '+(prefs.enabled?'自动生成已开':'手动生成')+' · '+prefs.key_generate
     star.setAttribute('aria-expanded',String(!!view))
     mount()
   }
   async function save(delta,after){
-    if(saving)return
-    saving=true
+    if(saving){await saving;return save(delta,after)}
+    let done
+    saving=new Promise(r=>done=r)
     try{
       const next={...prefs,...delta}
       await api.storage.set(next)
       if(api.signal.aborted)return
       update(next);if(view)after?.()
     }catch{notice('保存失败，请重试');if(view==='settings')settings()}
-    finally{saving=false}
+    finally{saving=false;done()}
   }
   function close(){
     view='';confirmDraft=null;box.style.display='none';star.setAttribute('aria-expanded','false');star.onmouseleave()
@@ -198,7 +234,7 @@ define({activate(api){
     const b=btn(pane,label,fn,pic,'entry');icon(b,'right');return b
   }
   function settings(){
-    page('settings','追问建议设置',()=>open(false))
+    page('settings','追问建议设置',async()=>{if(saving)await saving;if(view==='settings')open(false)})
     const m=btn(pane,'预测模型',modelPage,'','entry')
     const selected=models.find(x=>x.id===prefs.modelOverride)
     const value=node('span',m,'value',selected?.label||prefs.modelOverride||'跟随当前会话')
@@ -216,8 +252,23 @@ define({activate(api){
     const sw=btn(row,'自动生成建议',()=>save({enabled:!prefs.enabled},settings),'','switch',true)
     sw.setAttribute('role','switch');sw.setAttribute('aria-checked',String(prefs.enabled))
     node('hr',pane)
+    const length=node('label',pane,'row')
+    node('span',length,'grow','每条建议字数')
+    const field=node('input',length,'len');field.inputMode='numeric';field.value=prefs.lengthHint;field.placeholder='不限'
+    field.onchange=()=>{
+      const v=field.value.trim()
+      if(!/^(?:[1-9]\d*)?$/.test(v)){field.value=prefs.lengthHint;notice('请填写正整数或留空');return}
+      save({lengthHint:v})
+    }
+    field.onkeydown=e=>{if(e.key==='Enter')field.blur()}
+    node('span',length,'','字以内')
+    node('small',pane,'note','仅作参考，超出也会完整显示。留空不限。')
+    select('上下文轮数','rounds',Object.fromEntries(Array.from({length:20},(_,i)=>[i+1,'最近 '+(i+1)+' 轮'])))
+    if(state?.used)node('small',pane,'note','上次生成实际参考 '+state.used+' 轮，含当前轮。仅使用已加载对话。')
+    node('hr',pane)
+    const pref=entry('预测偏好',preferences,'sliders')
+    pref.insertBefore(node('small',pref,'value',activeTemplate().name),pref.lastChild)
     entry('快捷键设置',keys,'keys')
-    entry('自定义预测偏好',guidance,'sliders')
     entry('缓存管理',caches,'db')
   }
   async function modelPage(){
@@ -238,12 +289,77 @@ define({activate(api){
     q.oninput=draw;draw()
     try{models=await api.backend.invoke('models',{});draw()}catch{if(view==='model')notice('模型列表不可用，可手动输入完整 ID')}
   }
-  function guidance(){
-    page('guidance','自定义预测偏好',settings)
-    const t=node('textarea',pane);t.rows=5;t.maxLength=800;t.value=prefs.guidance;t.placeholder='例如：优先给出简短、具体的中文操作建议。'
-    t.setAttribute('aria-label','预测偏好')
-    node('small',pane,'note','最多 800 字，随预测请求交给模型，请勿填写密钥。')
-    btn(pane,'保存偏好',()=>save({guidance:t.value.trim()},settings))
+  let library={templates:[],selected:'general',stats:{}}
+  function templates(){
+    return [...builtin,...(prefs.guidance?[{id:'legacy',name:'旧版自定义偏好',text:prefs.guidance}]:[]),...library.templates]
+  }
+  function activeTemplate(){return templates().find(t=>t.id===library.selected)||builtin[0]}
+  async function modify(p,after){
+    try{
+      library=await api.backend.invoke('modify',p)
+      if(view&&!api.signal.aborted)after?.()
+    }catch{if(!api.signal.aborted)notice('偏好未保存，请检查插件后端')}
+  }
+  function learn(...tags){if(prefs.learn)modify({op:'learn',tags})}
+  function record(text){
+    const interest=[['验证',/测试|检查|验证|验收|核对/],['修复',/修复|报错|排查|问题/],['发布',/部署|提交|发布|打包/],['设计',/界面|设计|布局|UI/i],['实现',/开发|实现|添加|改|功能/]]
+    learn(interest.find(x=>x[1].test(text))?.[0]||'其他',text.length<35?'简短':'详细')
+  }
+  function preferenceSwitch(name,k){
+    const r=node('div',pane,'row',name)
+    const b=btn(r,name,()=>save({[k]:!prefs[k]},preferences),'','switch',true)
+    b.setAttribute('role','switch');b.setAttribute('aria-checked',String(prefs[k]))
+  }
+  function preferences(){
+    page('preferences','预测偏好',settings)
+    preferenceSwitch('模仿我的表达习惯','imitate')
+    preferenceSwitch('本地偏好学习','learn')
+    node('small',pane,'note','开启后仅保存操作和分类计数，生成时附带偏好摘要。')
+    node('hr',pane)
+    const bar=node('div',pane,'row','偏好模板')
+    btn(bar,'新建模板',()=>editTemplate(),'','link')
+    for(const t of templates()){
+      const chosen=activeTemplate().id===t.id
+      const row=node('div',pane,'pair'+(chosen?' selected':''))
+      const pick=btn(row,t.name,()=>modify({op:'choose',id:t.id},preferences),'','grow')
+      pick.setAttribute('aria-pressed',String(chosen))
+      const mark=node('span',pick,'tick',chosen?'✓':'');pick.prepend(mark)
+      if(t.id==='general')node('small',pick,'badge','默认')
+      btn(row,'编辑 '+t.name,()=>editTemplate(t),'pencil','',true)
+    }
+    node('small',pane,'note','编辑内置模板时会保留原版。')
+  }
+  function editTemplate(t){
+    const custom=t?.id.startsWith('user-'),copy=t&&!custom
+    page('edit',custom?'编辑模板':copy?'编辑内置模板':'新建模板',preferences)
+    const title=node('label',pane,'field','模板名称')
+    const name=node('input',title);name.value=(t?.name||'')+(copy?' · 我的版本':'')
+    const content=node('label',pane,'field','预测偏好')
+    const body=node('textarea',content);body.rows=7;body.value=t?.text||''
+    body.placeholder='描述你希望优先预测的下一步任务…'
+    let use=!custom||activeTemplate().id===t.id
+    if(copy)node('div',pane,'note','保存为新模板，保留内置原版。')
+    else{
+      const line=node('div',pane,'row','保存后使用')
+      const toggle=btn(line,'保存后使用',()=>{use=!use;toggle.setAttribute('aria-checked',String(use))},'','switch',true)
+      toggle.setAttribute('role','switch');toggle.setAttribute('aria-checked',String(use))
+    }
+    const actions=node('div',pane,'row')
+    if(custom)btn(actions,'删除模板',()=>{
+      page('delete','确认删除模板？',()=>editTemplate(t))
+      node('p',pane,'note',t.name+' · 若正在使用，删除后将切换为综合助手。')
+      btn(pane,'取消',()=>editTemplate(t));btn(pane,'确认删除',()=>modify({op:'delete',id:t.id},preferences))
+    })
+    node('span',actions,'grow')
+    btn(actions,'取消',preferences)
+    const submit=btn(actions,copy?'另存并使用':'保存模板',async()=>{
+      const label=name.value.trim(),text=body.value.trim()
+      if(!label||!text){notice('请填写模板名称和预测偏好');return}
+      if(templates().some(v=>v.name===label&&(!custom||v.id!==t.id))){notice('模板名称已使用');return}
+      submit.disabled=true
+      await modify({op:'save',id:custom?t.id:'user-'+Date.now().toString(36),use,name:label,text},preferences)
+      submit.disabled=false
+    },'','primary')
   }
   function caches(){
     page('cache','缓存管理',settings)
@@ -255,6 +371,9 @@ define({activate(api){
     }
     btn(pane,'清除当前会话',()=>clear(false),'','entry')
     btn(pane,'清除全部建议',()=>clear(true),'','entry')
+    node('hr',pane)
+    node('small',pane,'note','本地已记录 '+Object.values(library.stats).reduce((a,b)=>a+b,0)+' 项偏好计数')
+    btn(pane,'清除学习记录',()=>modify({op:'reset'},caches),'','entry')
   }
   function keys(){
     page('keys','快捷键设置',settings)
@@ -314,7 +433,7 @@ define({activate(api){
       const range=document.createRange();range.selectNodeContents(editor)
       const selection=document.getSelection();selection.removeAllRanges();selection.addRange(range)
     }
-    if(document.execCommand('insertText',false,text))close()
+    if(document.execCommand('insertText',false,text)){record(text);close()}
     else notice('编辑器未接受填入，已保留建议')
   }
   function render(){
@@ -336,7 +455,7 @@ define({activate(api){
     pane.querySelectorAll('.option').forEach((b,n)=>b.classList.toggle('active',n===idx))
   }
   function undo(){
-    if(state?.history.length&&!state.busy){state.items=state.history.shift();idx=0;state.msg='';render()}
+    if(state?.history.length&&!state.busy){learn('回退');state.items=state.history.shift();idx=0;state.msg='';render()}
   }
   function toggle(){
     if(view){close();return}
@@ -344,10 +463,22 @@ define({activate(api){
     if(el&&!blocked(el)&&!draft(el)&&document.activeElement!==el)el.focus({preventScroll:true})
     open(false)
   }
+  async function predict(params){
+    const started=await api.backend.invoke('generate',params)
+    if(!started.job)return started
+    const end=Date.now()+35000
+    while(Date.now()<end&&!api.signal.aborted){
+      await new Promise(resolve=>setTimeout(resolve,350))
+      if(api.signal.aborted)break
+      const result=await api.backend.invoke('poll',{job:started.job})
+      if(!result.pending)return result
+    }
+    return {error:'等待超时，请换一批'}
+  }
   async function open(force){
     editor=composer()
     if(!editor)return
-    const c=!blocked(editor)&&context()
+    const c=!blocked(editor)&&context(true)
     idx=0
     if(!c){state=null;render();return}
     observed=c.key;since=0
@@ -358,10 +489,11 @@ define({activate(api){
     s.busy=true;s.msg='正在生成 '+prefs.count+' 条建议…';render()
     try{
       const {user,answer,override,selected,threadId}=c
-      const result=await api.backend.invoke('generate',{user,answer,override,selected,threadId,previous:s.items,effort:prefs.effort,count:Number(prefs.count),guidance:prefs.guidance})
+      const result=await predict({user,answer,override,selected,threadId,previous:s.items,effort:prefs.effort,count:Number(prefs.count),guidance:activeTemplate().text,history:c.history,imitate:prefs.imitate,lengthHint:prefs.lengthHint,learn:prefs.learn})
       if(result.items?.length){
         if(s.items.length)s.history=[s.items,...s.history].slice(0,3)
-        s.items=result.items;s.model=result.model;s.msg=''
+        if(force&&s.items.length)learn('换批')
+        s.used=c.history.length+1;s.items=result.items;s.model=result.model;s.msg=''
       }else s.msg=result.error||'生成失败，请换一批'
     }catch{s.msg='后端未响应，请换一批'}
     finally{
@@ -404,6 +536,7 @@ define({activate(api){
   window.addEventListener('compositionstart',e=>{if(e.target===editor){composing=true;close()}},opts)
   window.addEventListener('compositionend',()=>{composing=false},opts)
   window.addEventListener('beforeinput',e=>{if(e.target===editor)close()},opts)
+  api.backend.invoke('library',{}).then(data=>{if(data?.templates)library=data}).catch(()=>notice('模板读取失败，使用内置模板'))
   update({})
   if(api.storage){
     api.track(api.storage.onChange(update))
