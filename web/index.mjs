@@ -128,6 +128,16 @@ export function activate(api){
     if(!prefs.showManualTrigger||!id||!webEditor()){
       webMount?.dispose();webMount=null;dock.remove();return
     }
+    // Host's composer-dock is the status strip below the card.
+    // Keep the trigger in the active editor's mode row when available.
+    const editor=webEditor()
+    const card=editor.closest('[class*="_card_"],[data-composer-seat]')
+    const row=card&&[...card.querySelectorAll('[class*="_modes_"],[data-composer-modes]')].find(x=>shown(x)&&x.querySelector('button'))
+    if(row){
+      if(webMount){webMount.dispose();webMount=null}
+      if(dock.parentElement!==row)row.append(dock)
+      return
+    }
     if(webMount?.container.isConnected&&dock.isConnected)return
     webMount?.dispose()
     webMount=api.dom.mount('composer-dock','append')

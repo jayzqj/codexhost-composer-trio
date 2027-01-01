@@ -29,4 +29,4 @@ jobs:
           file="composer-trio-$version.zip"
           zip -X "$file" manifest.json desktop.js web/index.mjs backend/index.mjs README.md icon.png
           unzip -t "$file"
-          gh release create "v$version" "$file" icon.png --target "$GITHUB_SHA" --title "下一句 · 智能追问 v$version" --notes "支持 Codex Desktop、Host Web 和独立桌面壳。可预览、删除和恢复内置模板，支持多种 Responses API 配置。下载下方 composer-trio-$version.zip，在插件中心导入。"
+          gh release create "v$version" "$file" icon.png --target "$GITHUB_SHA" --title "下一句 · 智能追问 v$version" --notes "Host 桌面版和 Web 的星光入口移至输入框权限选项右侧，旧版布局保留底栏入口。下载下方 composer-trio-$version.zip，在插件中心导入。"
