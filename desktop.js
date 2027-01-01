@@ -1,6 +1,6 @@
 define({activate(api){
   const cache=new Map()
-  let prefs={rounds:"5",lengthHint:"100",imitate:true,learn:false,"showManualTrigger":true,"enabled":false,"tabAccept":true,"modelOverride":"","key_generate":"Alt+G","key_refresh":"Alt+R","key_undo":"Alt+Z","key_auto":"Alt+Shift+G","key_accept":"Tab","key_dismiss":"Esc","effort":"medium","count":"3","guidance":""}
+  let prefs={webEnabled:false,rounds:"5",lengthHint:"100",imitate:true,learn:false,"showManualTrigger":true,"enabled":false,"tabAccept":true,"modelOverride":"","key_generate":"Alt+G","key_refresh":"Alt+R","key_undo":"Alt+Z","key_auto":"Alt+Shift+G","key_accept":"Tab","key_dismiss":"Esc","effort":"medium","count":"3","guidance":""}
   const builtin=[
     ['general','综合助手',`站在我的角度，结合当前目标、进度、已完成的操作和未解决的问题，预测我下一条最可能输入的消息。优先主动推进，实际验证并修复发现的问题，避免不必要的解释和重复确认。
 需求阶段补充需求、研究可行性、比较方案；设计阶段优化布局和交互、先看效果图；开发阶段实现功能、完善细节；排查阶段定位、修复和复测；完成阶段检查遗漏、验收、打包部署或发布。
@@ -68,6 +68,13 @@ define({activate(api){
   .switch{border-radius:14px;min-height:24px;width:42px;padding:3px;background:#8888}
   .switch[aria-checked=true]{background:#309a6a;justify-content:end}
   .switch:after{content:"";background:white;width:18px;height:18px;border-radius:50%}
+  .preview{position:fixed;z-index:2;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;background:Canvas;color:CanvasText;border:1px solid #8884;box-shadow:0 6px 22px #0002;border-radius:13px;font:14px/1.65 system-ui,sans-serif;padding:14px 16px}
+  .preview strong{display:block;margin-bottom:6px}
+  .danger:hover,.danger:focus-visible{background:#d332321a;color:light-dark(#a51e24,#ff9999)}
+  .pair:hover{background:var(--hover)}
+  .pair>button{min-height:34px;min-width:34px;justify-content:center}
+  .pair>button.grow{justify-content:start}
+  .pair>button.grow>.grow{flex:none;max-width:70%;overflow-wrap:anywhere}
   .pair{display:flex;align-items:center;border-radius:10px;padding:3px 8px}
   .selected{background:var(--hover)}
   .tick{width:16px;color:#3675d6}.badge{background:var(--soft);padding:2px 6px;border-radius:6px}
@@ -80,7 +87,7 @@ define({activate(api){
   @media(max-width:480px){header button{padding:4px;gap:2px}header{gap:2px}.option{gap:6px}}
   `)
   const pane=node('section',shadow)
-  const paths={pencil:'M4 16L16 4Q18 2 20 4Q22 6 20 8L8 20L3 21Z M14 6L18 10',star:'M9 3Q10 10 17 11Q10 12 9 19Q8 12 1 11Q8 10 9 3Z M18 2V8M15 5H21',undo:'M9 5L3 11L9 17M3 11H15A5 5 0 0 1 15 21H12',refresh:'M20 9A8 8 0 1 0 20 15M20 3V9H14',gear:'M10 2H14L15 5L18 6L21 6L23 10L20 12L21 15L21 18L17 21L14 20L12 22L8 21L7 18L3 17L2 13L4 10L3 7L7 4L9 5Z M16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12',arrow:'M5 19L19 5M6 5H19V18',enter:'M20 5V14H4M9 9L4 14L9 19',back:'M15 5L8 12L15 19',right:'M9 5L16 12L9 19',close:'M5 5L19 19M5 19L19 5',keys:'M2 5H22V19H2Z M6 9h1m3 0h1m3 0h1m3 0h.2M6 12h1m3 0h1m3 0h1m3 0h.2M8 15H16',sliders:'M3 7H8M14 7H21M3 17H12M18 17H21M14 7a3 3 0 1 1-6 0a3 3 0 1 1 6 0M18 17a3 3 0 1 1-6 0a3 3 0 1 1 6 0',db:'M4 6a8 3 0 1 0 16 0a8 3 0 1 0-16 0V18a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0'}
+  const paths={trash:'M3 6H21M9 6V3H15V6M5 6L6 21H18L19 6M10 10V17M14 10V17',pencil:'M4 16L16 4Q18 2 20 4Q22 6 20 8L8 20L3 21Z M14 6L18 10',star:'M9 3Q10 10 17 11Q10 12 9 19Q8 12 1 11Q8 10 9 3Z M18 2V8M15 5H21',undo:'M9 5L3 11L9 17M3 11H15A5 5 0 0 1 15 21H12',refresh:'M20 9A8 8 0 1 0 20 15M20 3V9H14',gear:'M10 2H14L15 5L18 6L21 6L23 10L20 12L21 15L21 18L17 21L14 20L12 22L8 21L7 18L3 17L2 13L4 10L3 7L7 4L9 5Z M16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12',arrow:'M5 19L19 5M6 5H19V18',enter:'M20 5V14H4M9 9L4 14L9 19',back:'M15 5L8 12L15 19',right:'M9 5L16 12L9 19',close:'M5 5L19 19M5 19L19 5',keys:'M2 5H22V19H2Z M6 9h1m3 0h1m3 0h1m3 0h.2M6 12h1m3 0h1m3 0h1m3 0h.2M8 15H16',sliders:'M3 7H8M14 7H21M3 17H12M18 17H21M14 7a3 3 0 1 1-6 0a3 3 0 1 1 6 0M18 17a3 3 0 1 1-6 0a3 3 0 1 1 6 0',db:'M4 6a8 3 0 1 0 16 0a8 3 0 1 0-16 0V18a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0'}
   function icon(parent,key){
     const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path')
     for(const [k,v] of Object.entries({viewBox:'0 0 24 24',width:17,height:17,fill:'none',stroke:'currentColor','stroke-width':1.7,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':true}))s.setAttribute(k,v)
@@ -100,12 +107,76 @@ define({activate(api){
     toast.style.cssText='position:fixed;bottom:20%;left:50%;transform:translateX(-50%);background:Canvas;color:CanvasText;border-radius:9px;box-shadow:0 2px 14px #7774;padding:8px 12px;z-index:10001;pointer-events:none;font:13px system-ui'
     document.body.append(toast);toastTimer=setTimeout(()=>toast.remove(),2400)
   }
+  const web=!!api.session?.getActive
+  const autoKey=web?'webEnabled':'enabled'
+  const messages=new Set()
+  let webMount,webSession=''
+  function session(){return web?api.session.getActive():null}
+  function routeKey(){return web?session()?.id:JSON.stringify([location.pathname,location.hash])}
+  function webEditor(){
+    const root=document.querySelector('[data-cx-region="conversation"]')
+    if(!root||!session())return
+    const seats=[...root.querySelectorAll('[data-composer-seat]')].filter(x=>!x.closest('[data-conversation-session]')?.parentElement?.closest('[data-conversation-session]'))
+    const scope=seats[0]||root.querySelector('[data-cx-region="composer-dock"],[data-composer-dock]')||root
+    const inputs=[...scope.querySelectorAll('textarea:not([disabled]):not([readonly]),[contenteditable="true"]:not([aria-disabled="true"])')].filter(shown)
+    if(inputs.length===1)return inputs[0]
+  }
+  function mountWeb(){
+    const id=session()?.id
+    if(id!==webSession){close();webSession=id;observed=''}
+    if(!prefs.showManualTrigger||!id||!webEditor()){
+      webMount?.dispose();webMount=null;dock.remove();return
+    }
+    if(webMount?.container.isConnected&&dock.isConnected)return
+    webMount?.dispose()
+    webMount=api.dom.mount('composer-dock','append')
+    if(!webMount){dock.remove();return}
+    webMount.container.style.cssText='display:inline-flex;align-items:center;flex:none;z-index:1'
+    webMount.container.append(dock)
+  }
+  function webContext(full){
+    const s=session()
+    if(!s?.id||s.running||s.isBlank)return
+    const current=[...messages].filter(m=>m.sessionId===s.id&&!m.isStreaming&&m.element.isConnected&&!m.signal?.aborted)
+    current.sort((a,b)=>a.element===b.element?0:a.element.compareDocumentPosition(b.element)&4?-1:1)
+    const turns=[]
+    for(const m of current){
+      const text=(m.element.innerText||m.element.textContent||'').trim()
+      if(!text)continue
+      if(m.role==='user')turns.push({user:text.slice(-1800),answer:''})
+      else if(m.role==='assistant'){
+        if(!turns.length)turns.push({user:''})
+        Object.assign(turns.at(-1),{answer:text.slice(-3500),id:m.messageId||m.nodeKey||m.turn})
+      }
+    }
+    const last=turns.pop()
+    if(!last?.answer)return
+    const {id,user,answer}=last
+    const override=prefs.modelOverride.trim()
+    const selected=typeof s.model==='string'?s.model:''
+    const threadId=s.isRemote?'':s.id
+    const key=JSON.stringify([s.id,id,user,answer,prefs.count,prefs.effort,prefs.rounds,prefs.lengthHint,prefs.imitate,prefs.learn,activeTemplate().text,override,selected])
+    const complete=full?turns.filter(t=>t.answer&&t.user):[]
+    const history=complete.slice(Math.max(0,complete.length-Number(prefs.rounds)+1))
+    return {key,id,user,answer,override,selected,threadId,history}
+  }
+  function watchWeb(){
+    if(!web)return
+    const off=api.conversation?.observeMessages?.(m=>{
+      if(m.isStreaming||m.signal?.aborted)return
+      messages.add(m)
+      m.signal?.addEventListener('abort',()=>messages.delete(m),{once:true})
+    })
+    api.track(()=>{if(typeof off==='function')off();messages.clear();webMount?.dispose()})
+  }
   function composer(){
+    if(web)return webEditor()
     const es=[...document.querySelectorAll('[data-codex-composer][contenteditable="true"],[data-codex-composer-root] .ProseMirror[contenteditable="true"]')].filter(shown)
     if(es.length!==1)return
     if(!es[0].closest('[data-dot-composer="true"]'))return es[0]
   }
   function mount(){
+    if(web)return mountWeb()
     const root=prefs.showManualTrigger&&composer()?.closest('[data-codex-composer-root]')
     if(!root){dock.remove();return}
     const foot=root.querySelector('[data-composer-footer-responsive],[class*="ComposerFooter-"],[data-composer-rows]')||root
@@ -142,6 +213,7 @@ define({activate(api){
     return history
   }
   function context(full=false){
+    if(web)return webContext(full)
     const turns=[...document.querySelectorAll('[data-turn-key],[data-octane-turn]')].filter(shown)
     const last=turns.at(-1)
     const turn=last?.closest('[data-turn-key]')||last
@@ -195,7 +267,7 @@ define({activate(api){
     if(!/^(?:[1-9]|1\d|20)$/.test(prefs.rounds))prefs.rounds='5'
     if(!/^(?:[1-9]\d*)?$/.test(prefs.lengthHint))prefs.lengthHint='100'
     bindKeys()
-    star.title='追问建议 · '+(prefs.enabled?'自动生成已开':'手动生成')+' · '+prefs.key_generate
+    star.title='追问建议 · '+(prefs[autoKey]?'自动生成已开':'手动生成')+' · '+prefs.key_generate
     star.setAttribute('aria-expanded',String(!!view))
     mount()
   }
@@ -212,16 +284,18 @@ define({activate(api){
     finally{saving=false;done()}
   }
   function close(){
+    dismissPreview()
     view='';confirmDraft=null;box.style.display='none';star.setAttribute('aria-expanded','false');star.onmouseleave()
   }
   function position(){
-    const r=(editor.closest('[data-codex-composer-root]')||editor).getBoundingClientRect()
+    const r=(editor.closest('[data-codex-composer-root],[data-composer-seat]')||editor).getBoundingClientRect()
     const top=r.top>100?r.top:editor.getBoundingClientRect().top
     const height=Math.max(100,top-22)
     Object.assign(box.style,{display:'block',left:r.left+'px',width:r.width+'px',bottom:Math.max(0,window.innerHeight-top+10)+'px',maxHeight:height+'px'})
     pane.style.maxHeight=height+'px'
   }
   function page(v,title,back){
+    dismissPreview()
     view=v;pane.replaceChildren();pane.scrollTop=0
     star.setAttribute('aria-expanded','true');star.onmouseleave();position()
     const h=node('header',pane)
@@ -249,8 +323,8 @@ define({activate(api){
     const row=node('div',pane,'row')
     const desc=node('div',row,'','自动生成建议')
     node('small',desc,'','回复完成后调用模型，可能产生费用')
-    const sw=btn(row,'自动生成建议',()=>save({enabled:!prefs.enabled},settings),'','switch',true)
-    sw.setAttribute('role','switch');sw.setAttribute('aria-checked',String(prefs.enabled))
+    const sw=btn(row,'自动生成建议',()=>save({[autoKey]:!prefs[autoKey]},settings),'','switch',true)
+    sw.setAttribute('role','switch');sw.setAttribute('aria-checked',String(prefs[autoKey]))
     node('hr',pane)
     const length=node('label',pane,'row')
     node('span',length,'grow','每条建议字数')
@@ -291,9 +365,9 @@ define({activate(api){
   }
   let library={templates:[],selected:'general',stats:{}}
   function templates(){
-    return [...builtin,...(prefs.guidance?[{id:'legacy',name:'旧版自定义偏好',text:prefs.guidance}]:[]),...library.templates]
+    return [...builtin,...(prefs.guidance?[{id:'legacy',name:'旧版自定义偏好',text:prefs.guidance}]:[]),...library.templates].filter(t=>!library.removed?.includes(t.id))
   }
-  function activeTemplate(){return templates().find(t=>t.id===library.selected)||builtin[0]}
+  function activeTemplate(){return templates().find(t=>t.id===library.selected)||templates()[0]||{id:'',name:'无模板',text:''}}
   async function modify(p,after){
     try{
       library=await api.backend.invoke('modify',p)
@@ -310,6 +384,40 @@ define({activate(api){
     const b=btn(r,name,()=>save({[k]:!prefs[k]},preferences),'','switch',true)
     b.setAttribute('role','switch');b.setAttribute('aria-checked',String(prefs[k]))
   }
+  let hovering,showTimer,leaveTimer
+  const tip=node('aside',shadow,'preview')
+  tip.hidden=true;tip.id='trio-preview';tip.setAttribute('role','tooltip')
+  function dismissPreview(){
+    clearTimeout(showTimer);clearTimeout(leaveTimer);hovering?.removeAttribute('aria-describedby');hovering=null;tip.hidden=true
+  }
+  function releasePreview(){clearTimeout(leaveTimer);leaveTimer=setTimeout(dismissPreview,180)}
+  tip.onmouseenter=()=>clearTimeout(leaveTimer);tip.onmouseleave=releasePreview
+  function preview(b,t){
+    dismissPreview()
+    hovering=b
+    showTimer=setTimeout(()=>{
+      if(!b.isConnected||view!=='preferences')return
+      tip.replaceChildren()
+      node('strong',tip,'',t.name)
+      node('div',tip,'',t.text)
+      b.setAttribute('aria-describedby',tip.id)
+      const r=b.getBoundingClientRect(),w=Math.min(420,window.innerWidth-24)
+      const above=r.top>window.innerHeight-r.bottom
+      const room=Math.max(60,(above?r.top:window.innerHeight-r.bottom)-20)
+      Object.assign(tip.style,{width:w+'px',left:Math.max(12,Math.min(r.left,window.innerWidth-w-12))+'px',maxHeight:Math.min(300,room)+'px',top:above?'auto':r.bottom+6+'px',bottom:above?window.innerHeight-r.top+6+'px':'auto'})
+      tip.hidden=false;tip.scrollTop=0
+    },300)
+  }
+  function removeTemplate(t){
+    const custom=t.id.startsWith('user-')
+    const next=templates().find(v=>v.id!==t.id)
+    page('delete','确认删除模板？',preferences)
+    node('div',pane,'note','「'+t.name+'」'+(custom?'删除后无法恢复。':'从列表移除，可随时恢复。'))
+    if(t.id===activeTemplate().id)node('div',pane,'note',next?'将使用「'+next.name+'」。':'将不使用额外的模板指令。')
+    const actions=node('div',pane,'row')
+    btn(actions,'取消',preferences)
+    btn(actions,'确认删除',()=>modify({op:custom?'delete':'removeBuiltin',id:t.id,fallback:next?.id||''},preferences),'','danger')
+  }
   function preferences(){
     page('preferences','预测偏好',settings)
     preferenceSwitch('模仿我的表达习惯','imitate')
@@ -323,11 +431,16 @@ define({activate(api){
       const row=node('div',pane,'pair'+(chosen?' selected':''))
       const pick=btn(row,t.name,()=>modify({op:'choose',id:t.id},preferences),'','grow')
       pick.setAttribute('aria-pressed',String(chosen))
+      pick.removeAttribute('title')
+      pick.onmouseenter=pick.onfocus=()=>preview(pick,t)
+      pick.onmouseleave=pick.onblur=releasePreview
       const mark=node('span',pick,'tick',chosen?'✓':'');pick.prepend(mark)
       if(t.id==='general')node('small',pick,'badge','默认')
       btn(row,'编辑 '+t.name,()=>editTemplate(t),'pencil','',true)
+      btn(row,'删除 '+t.name,()=>removeTemplate(t),'trash','danger',true)
     }
-    node('small',pane,'note','编辑内置模板时会保留原版。')
+    if(library.removed?.length)btn(pane,'恢复内置模板',()=>modify({op:'restore'},preferences),'','link')
+    node('small',pane,'note','悬停或聚焦模板名预览全文，点铅笔查看或编辑。')
   }
   function editTemplate(t){
     const custom=t?.id.startsWith('user-'),copy=t&&!custom
@@ -345,17 +458,13 @@ define({activate(api){
       toggle.setAttribute('role','switch');toggle.setAttribute('aria-checked',String(use))
     }
     const actions=node('div',pane,'row')
-    if(custom)btn(actions,'删除模板',()=>{
-      page('delete','确认删除模板？',()=>editTemplate(t))
-      node('p',pane,'note',t.name+' · 若正在使用，删除后将切换为综合助手。')
-      btn(pane,'取消',()=>editTemplate(t));btn(pane,'确认删除',()=>modify({op:'delete',id:t.id},preferences))
-    })
+    if(t)btn(actions,'删除模板',()=>removeTemplate(t),'','danger')
     node('span',actions,'grow')
     btn(actions,'取消',preferences)
     const submit=btn(actions,copy?'另存并使用':'保存模板',async()=>{
       const label=name.value.trim(),text=body.value.trim()
       if(!label||!text){notice('请填写模板名称和预测偏好');return}
-      if(templates().some(v=>v.name===label&&(!custom||v.id!==t.id))){notice('模板名称已使用');return}
+      if([...builtin,...library.templates].some(v=>v.name===label&&(!custom||v.id!==t.id))){notice('模板名称已使用');return}
       submit.disabled=true
       await modify({op:'save',id:custom?t.id:'user-'+Date.now().toString(36),use,name:label,text},preferences)
       submit.disabled=false
@@ -364,7 +473,7 @@ define({activate(api){
   function caches(){
     page('cache','缓存管理',settings)
     node('div',pane,'note','本窗口已缓存 '+cache.size+' 轮建议，最多 32 轮。清除不会删除聊天记录。')
-    const route=JSON.stringify([location.pathname,location.hash])
+    const route=routeKey()
     function clear(all){
       for(const [k,v] of cache)if(all||v.route===route)cache.delete(k)
       state=null;caches()
@@ -407,10 +516,12 @@ define({activate(api){
   }
 
   function blocked(el){
+    if(web)return !!el?.closest('[data-composer-seat]')?.querySelector('[data-approval-key],[data-plan-review-key],[data-question-key]')
     const root=el?.closest('[data-codex-composer-root]')
     return !!root&&Array.from(root.querySelectorAll('[data-codex-composer-request],[data-codex-composer-request-navigation]')).some(shown)
   }
   function draft(el){
+    if(el.tagName==='TEXTAREA')return el.value
     const copy=el.cloneNode(true)
     copy.querySelectorAll('[data-instant-prediction],.ProseMirror-widget:not([data-mention]),.ProseMirror-trailingBreak').forEach(x=>x.remove())
     return copy.textContent.replace(/[\u200b\ufeff]/g,'')||copy.querySelector('img,[contenteditable="false"]')?.outerHTML||''
@@ -429,6 +540,11 @@ define({activate(api){
     const text=state.items[i]
     editor.focus({preventScroll:true})
     if(document.activeElement!==editor){notice('请先聚焦输入框');return}
+    if(editor.tagName==='TEXTAREA'){
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(editor,text)
+      editor.dispatchEvent(new Event('input',{bubbles:true}))
+      record(text);close();return
+    }
     if(old){
       const range=document.createRange();range.selectNodeContents(editor)
       const selection=document.getSelection();selection.removeAllRanges();selection.addRange(range)
@@ -482,7 +598,7 @@ define({activate(api){
     idx=0
     if(!c){state=null;render();return}
     observed=c.key;since=0
-    const s=state=cache.get(c.key)||{key:c.key,items:[],history:[],route:JSON.stringify([location.pathname,location.hash])}
+    const s=state=cache.get(c.key)||{key:c.key,items:[],history:[],route:routeKey()}
     cache.delete(c.key);cache.set(c.key,s)
     if(cache.size>32)cache.delete(cache.keys().next().value)
     if(s.busy||(!force&&s.items.length)){render();return}
@@ -505,6 +621,7 @@ define({activate(api){
     }
   }
   function key(e){
+    if(e.key==='Escape'&&!tip.hidden){e.preventDefault();e.stopImmediatePropagation();dismissPreview();return}
     if(e.isComposing||composing||e.defaultPrevented||e.getModifierState?.('AltGraph'))return
     if(e.composedPath().includes(box)||shadow.contains(e.target)){
       if(e.key==='Escape'&&!e.composedPath()[0].dataset?.record){e.preventDefault();e.stopImmediatePropagation();close()}
@@ -517,7 +634,7 @@ define({activate(api){
     let fn
     if(action==='generate')fn=toggle
     if(action==='refresh')fn=()=>open(true)
-    if(action==='auto')fn=()=>save({enabled:!prefs.enabled},()=>{if(view==='settings')settings()})
+    if(action==='auto')fn=()=>save({[autoKey]:!prefs[autoKey]},()=>{if(view==='settings')settings()})
     if(view&&action==='dismiss')fn=close
     if(view==='list'&&state?.items.length){
       if(action==='undo')fn=undo
@@ -536,12 +653,25 @@ define({activate(api){
   window.addEventListener('compositionstart',e=>{if(e.target===editor){composing=true;close()}},opts)
   window.addEventListener('compositionend',()=>{composing=false},opts)
   window.addEventListener('beforeinput',e=>{if(e.target===editor)close()},opts)
-  api.backend.invoke('library',{}).then(data=>{if(data?.templates)library=data}).catch(()=>notice('模板读取失败，使用内置模板'))
+  async function syncLibrary(){
+    try{
+      const data=await api.backend.invoke('library',{})
+      if(api.signal.aborted||!data?.templates)return
+      const changed=JSON.stringify([library.selected,library.templates,library.removed])!==JSON.stringify([data.selected,data.templates,data.removed])
+      library=data
+      if(changed&&view==='preferences')preferences()
+      if(changed&&view==='settings')settings()
+    }catch{if(!api.signal.aborted)notice('未能同步模板，请检查扩展后端')}
+  }
+  syncLibrary()
+  window.addEventListener('focus',syncLibrary,{signal:api.signal})
+  watchWeb()
   update({})
   if(api.storage){
     api.track(api.storage.onChange(update))
     api.storage.get().then(update).catch(()=>notice('设置读取失败，默认手动生成'))
   }
+  pane.addEventListener('scroll',dismissPreview)
   const timer=setInterval(()=>{
     mount()
     if(view){
@@ -549,7 +679,7 @@ define({activate(api){
       else position()
       return
     }
-    if(!prefs.enabled||composing||document.hidden||!document.hasFocus())return
+    if(!prefs[autoKey]||composing||document.hidden||!document.hasFocus())return
     const el=composer()
     if(!el||document.activeElement!==el||blocked(el)||draft(el))return
     const c=context()

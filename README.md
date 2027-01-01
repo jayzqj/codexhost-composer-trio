@@ -1,17 +1,27 @@
 # 下一句 · 智能追问
 
-**Codex Host 桌面扩展**　·　效率与协作　·　界面增强　·　实用工具
+**Codex Host 双端扩展**　·　效率与协作　·　界面增强　·　实用工具
 
-每轮回复后，根据近期对话预测你接下来可能输入的消息。点击「自定义」旁边的星光，一次看完 1–5 条建议。选中后只填入，不会替你发送。
+每轮回复后，根据近期对话预测你接下来可能输入的消息。点击输入框旁的星光，一次看完 1–5 条建议。选中后只填入，不会替你发送。
 
 [下载最新安装包](https://github.com/jayzqj/codexhost-composer-trio/releases/latest) · [反馈问题](https://github.com/jayzqj/codexhost-composer-trio/issues)
 
 ## 安装前
 
-- 适用于通过 Codex Host 加载的官方 Codex Desktop。开发测试环境为 Windows。独立 CH Web、PWA 和未加载 Host 的官方客户端不提供此入口。
-- 需要本机 Magpie 在 `127.0.0.1:3425` 提供兼容的 Responses API。当前要求 `~/.codex/config.toml` 使用双引号单行配置，`openai_base_url = "http://127.0.0.1:3425/backend-api/codex"`，且 `[model_providers.magpie]` 下配置本机 `base_url = "http://127.0.0.1:3425/v1"` 和 `experimental_bearer_token`。请使用自己的 Magpie 配置，勿在偏好、日志或反馈中粘贴凭据。
+- 支持经 Codex Host 加载的官方 Codex Desktop、Host Web / PWA 及独立桌面壳。Web 端需要提供 session 和 conversation.observeMessages 的 Host。普通官方客户端需要先接入 Host。
+- 需要可用的 Responses API 和对应凭据。请求由 Host 后端发出，不需要将密钥填到插件界面。请勿把凭据粘贴到模板、截图或反馈中。
 - 从 Release 下载 `composer-trio-*.zip`，在 Host 插件中心选择导入 ZIP 并启用。源码 ZIP 未打包图标，请使用发布附件。插件 ID 仍为 `composer-trio`，旧版本可覆盖更新。
-- 预测会将上下文和偏好通过本机 Magpie 转给所选渠道，可能收费。自动生成和本地学习初始关闭，升级沿用现有开关。
+- 预测会将上下文和偏好发送给配置的服务，可能收费。原生桌面和 Host Web 分别控制自动生成，升级沿用原有桌面开关，Web 端默认手动。两端共享模型设置、模板和学习记录，切回窗口时重新加载模板；建议缓存各自独立。
+
+## 模型服务
+
+以下配置由 Host 后端进程读取，按顺序匹配。环境变量更改后需重启 Host。仅支持兼容 Responses API 的非流式 JSON 响应，服务需支持选定的推理等级。
+
+1. 同时设置 NEXT_LINE_BASE_URL（例如 https://example.org/v1）和 NEXT_LINE_API_KEY，指定独立的预测服务。
+2. 可用 NEXT_LINE_PROVIDER 指定 Codex 配置中已有的供应商名称。否则优先匹配 config.toml 的 model_provider 及其 [model_providers.名称] 下的 base_url 和 env_key 或 experimental_bearer_token。支持简单的单双引号单行配置。仅配置 openai_base_url 时尝试匹配同地址的唯一供应商。旧版本本地路由保留兼容。
+3. 无指定供应商时支持 OPENAI_BASE_URL 和 OPENAI_API_KEY。使用 HTTPS，HTTP 仅限本机回环。不会将浏览器登录令牌作为 API 密钥使用。接口不兼容或没有 API 凭据时不会自动改用其他账号。
+
+Host Web 优先匹配当前本地会话保存的模型。远程会话、模型未保存或无本地记录时建议在齿轮中指定完整模型 ID。
 
 ## 从第一条建议开始
 
@@ -34,7 +44,7 @@
 
 ## 偏好模板
 
-在 **齿轮 → 预测偏好** 中点选「综合助手」（默认）、「全能开发助手」、「日常口吻」、「高级程序员」、「产品与 UI 优化」或「极简预测」。铅笔可编辑，内置模板另存副本。也可新建、修改和删除个人模板。删除正在使用的模板后回到综合助手。已有旧版偏好可从「旧版自定义偏好」选用。
+在 **齿轮 → 预测偏好** 中点选「综合助手」（默认）、「全能开发助手」、「日常口吻」、「高级程序员」、「产品与 UI 优化」或「极简预测」。铅笔可编辑，内置模板另存副本。也可新建、修改和删除个人模板。悬停或键盘聚焦模板名即可预览全文，Esc 关闭预览。点击垃圾桶并确认可移除内置模板或删除个人模板。当前模板被删除时切换到剩余第一项，全部删除时不额外添加模板提示词。「恢复内置模板」保留个人模板。已有旧版偏好可从「旧版自定义偏好」选用。
 
 ## 快捷键
 
@@ -50,9 +60,9 @@
 ## 数据范围和限制
 
 - 只选取页面中已渲染的用户输入与最终回答，过滤部分代码围栏、日志和常见密钥格式。当前轮最多取末尾 1800 / 3500 个 UTF-16 单元，更早的每轮最多取 600 / 950 个单元。换批还会附上前一批建议。过滤无法保证去除全部敏感信息，请勿在不宜转发的对话中启用。
-- 模板、所选模板和学习计数保存在 Host 扩展数据目录的 next-line.json，旧版偏好和其他设置由 Host 持久化。学习记录不保存原始聊天、按键或完整建议。模型请求只发往本地 Magpie，禁用 HTTP 重定向。上游留存策略独立。
+- 模板、所选模板和学习计数保存在 Host 扩展数据目录的 next-line.json，旧版偏好和其他设置由 Host 持久化。学习记录不保存原始聊天、按键或完整建议。模型请求发往上述配置的服务，禁用 HTTP 重定向。上游留存策略独立。
 - 使用后台任务与短轮询避免慢请求占住单次 Host 调用，模型请求超时 22 秒。网络出错时请检查本机服务、渠道及模型。界面依赖桌面 DOM 标记，客户端更新可能影响定位。
 
 ## 开发
 
-运行 `node --test test/backend.test.mjs` 验证生成格式、偏好和后台任务。发布流程从 icon.png.b64 还原星光图标，打包 manifest.json、desktop.js、backend/index.mjs、README.md 和 icon.png，并上传同名图标附件。
+修改 desktop.js 后运行 `node build-web.mjs` 生成同源的 Web 入口。运行 `node --test test/backend.test.mjs` 验证生成格式、偏好和后台任务。发布流程从 icon.png.b64 还原星光图标，打包 manifest.json、desktop.js、web/index.mjs、backend/index.mjs、README.md 和 icon.png，并上传同名图标附件。

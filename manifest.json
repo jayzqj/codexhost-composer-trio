@@ -1,15 +1,15 @@
 {
   "manifestVersion": 2,
   "id": "composer-trio",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "icon": "icon.png",
   "name": {
     "en": "Next Line · Follow-up Suggestions",
     "zh-CN": "下一句 · 智能追问"
   },
   "description": {
-    "zh-CN": "根据最近几轮对话，在 Codex 桌面输入框上方推荐下一句。点击星光查看 1–5 条建议，一键填入、换批或回退。支持自定义模板与快捷键，需本机 Magpie。",
-    "en": "Predict 1–5 follow-ups above the Codex Desktop composer. Includes editable templates, keyboard shortcuts and batch history. Requires local Magpie."
+    "zh-CN": "在 Codex 桌面和 Codex Host 中，根据最近几轮对话推荐下一句。点击星光查看 1–5 条建议，一键填入、换批或回退。支持模板预览和自定义快捷键。",
+    "en": "Suggest 1–5 follow-ups in Codex Desktop and Codex Host. Includes prompt previews, editable templates and keyboard shortcuts."
   },
   "author": "jayzqj",
   "repository": "https://github.com/jayzqj/codexhost-composer-trio",
@@ -19,7 +19,7 @@
       "type": "boolean",
       "label": {
         "en": "Show prompt shortcut",
-        "zh-CN": "在权限按钮后显示追问图标"
+        "zh-CN": "在输入框工具栏显示星光图标"
       },
       "default": true
     },
@@ -27,8 +27,17 @@
       "key": "enabled",
       "type": "boolean",
       "label": {
-        "en": "Auto-generate suggestions",
-        "zh-CN": "自动生成三条建议（会调用 Magpie，可能计费）"
+        "zh-CN": "原生桌面自动生成建议（可能计费）",
+        "en": "Desktop auto-suggestions (may incur charges)"
+      },
+      "default": false
+    },
+    {
+      "key": "webEnabled",
+      "type": "boolean",
+      "label": {
+        "zh-CN": "Host Web 与独立桌面壳自动生成建议（可能计费）",
+        "en": "Host Web and Shell auto-suggestions (may incur charges)"
       },
       "default": false
     },
@@ -182,7 +191,11 @@
     "interface"
   ],
   "details": {
-    "zh-CN": "点击「自定义」旁的星光，选择一条建议填入输入框，检查后再发送。打开齿轮设置可开启自动生成、搜索模型、录制快捷键。默认跟随会话模型，中等推理，每批 3 条，参考最近 5 轮，建议每条 100 字内。支持 6 套内置模板、个人模板、模仿表达习惯及可选本地偏好学习。\n\n仅适用于通过 Codex Host 加载的 Codex Desktop，要求本机 Magpie 和兼容的 ~/.codex/config.toml 配置。预测会将所选上下文和偏好交给本机 Magpie 转发至上游，可能产生费用。自动生成及本地学习默认关闭。详见仓库 README。",
-    "en": "Click the sparkle beside permissions to choose a follow-up. Nothing is sent automatically to the conversation. Adjust the model, history depth, shortcuts and six editable templates under Settings. Requires Codex Desktop via Codex Host and local Magpie configured in ~/.codex/config.toml. Context and preferences are forwarded to the configured provider and may incur charges. Auto-generation and local learning are off by default."
+    "zh-CN": "点击输入框旁的星光，选择一条建议填入，检查后自行发送。齿轮可调整上下文、模型、数量、字数及快捷键。悬停或聚焦模板即可预览，删除的内置模板可恢复。\n\n支持经 Host 加载的 Codex Desktop、CH Web 与独立桌面壳。需要兼容 Responses API 的服务。生成时上下文和偏好会发送至配置的服务，可能产生费用。详见 README。",
+    "en": "Click the sparkle to fill a follow-up without sending. Configure models, history, shortcuts and templates. Requires a Responses-compatible service. Context and preferences are sent to that provider and may incur charges."
+  },
+  "web": {
+    "apiVersion": 1,
+    "entry": "web/index.mjs"
   }
 }

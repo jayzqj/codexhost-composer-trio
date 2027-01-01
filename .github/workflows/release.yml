@@ -18,6 +18,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
+          node build-web.mjs
+          node --check web/index.mjs
           node --check desktop.js
           node --check backend/index.mjs
           node --test test/backend.test.mjs
@@ -25,6 +27,6 @@ jobs:
           version=$(node -p "require('./manifest.json').version")
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           file="composer-trio-$version.zip"
-          zip -X "$file" manifest.json desktop.js backend/index.mjs README.md icon.png
+          zip -X "$file" manifest.json desktop.js web/index.mjs backend/index.mjs README.md icon.png
           unzip -t "$file"
-          gh release create "v$version" "$file" icon.png --target "$GITHUB_SHA" --title "下一句 · 智能追问 v$version" --notes "最近 5 轮上下文、六套内置模板、个人模板和可选本地偏好学习。取消建议字数硬限制，改用后台任务处理慢请求。从下方下载 composer-trio-$version.zip，通过 Codex Host 插件中心安装。依赖本机 Magpie，首次使用请查看 README。"
+          gh release create "v$version" "$file" icon.png --target "$GITHUB_SHA" --title "下一句 · 智能追问 v$version" --notes "支持 Codex Desktop、Host Web 和独立桌面壳。可预览、删除和恢复内置模板，支持多种 Responses API 配置。下载下方 composer-trio-$version.zip，在插件中心导入。"
