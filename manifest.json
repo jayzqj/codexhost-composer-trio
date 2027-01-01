@@ -1,26 +1,142 @@
 {
   "manifestVersion": 2,
   "id": "composer-trio",
-  "version": "0.4.0",
-  "name": {"en":"Composer Trio","zh-CN":"三条追问 · 桌面版"},
-  "description": {"en":"Three follow-ups via Magpie","zh-CN":"通过 Magpie 生成三条追问，默认跟随当前会话模型，中等推理。快捷键可填 Ctrl+Shift+J 等，填 off 禁用。"},
-  "author":"jayzqj",
-  "repository":"https://github.com/jayzqj/codexhost-composer-trio",
-  "settingsSchema":[
-    {"key":"showManualTrigger","type":"boolean","label":{"en":"Show prompt shortcut","zh-CN":"在权限按钮后显示追问图标"},"default":true},
-    {"key":"enabled","type":"boolean","label":{"en":"Auto-generate suggestions","zh-CN":"自动生成三条建议（会调用 Magpie，可能计费）"},"default":false},
-    {"key":"tabAccept","type":"boolean","label":{"en":"Enable accept shortcut","zh-CN":"启用填入快捷键"},"default":true},
-    {"key":"modelOverride","type":"string","label":{"en":"Prediction model","zh-CN":"预测模型 ID（留空跟随当前会话，推理固定中）"},"default":""},
-    {"key":"key_generate","type":"string","label":{"en":"Shortcut · generate","zh-CN":"快捷键 · 生成或打开"},"default":"Alt+G"},
-    {"key":"key_prev","type":"string","label":{"en":"Shortcut · prev","zh-CN":"快捷键 · 上一条"},"default":"Alt+["},
-    {"key":"key_next","type":"string","label":{"en":"Shortcut · next","zh-CN":"快捷键 · 下一条"},"default":"Alt+]"},
-    {"key":"key_refresh","type":"string","label":{"en":"Shortcut · refresh","zh-CN":"快捷键 · 换一批"},"default":"Alt+R"},
-    {"key":"key_undo","type":"string","label":{"en":"Shortcut · undo","zh-CN":"快捷键 · 回退"},"default":"Alt+Z"},
-    {"key":"key_auto","type":"string","label":{"en":"Shortcut · auto","zh-CN":"快捷键 · 自动开关"},"default":"Alt+Shift+G"},
-    {"key":"key_expand","type":"string","label":{"en":"Shortcut · expand","zh-CN":"快捷键 · 展开或折叠三条"},"default":"Alt+E"},
-    {"key":"key_accept","type":"string","label":{"en":"Shortcut · accept","zh-CN":"快捷键 · 填入"},"default":"Tab"},
-    {"key":"key_dismiss","type":"string","label":{"en":"Shortcut · dismiss","zh-CN":"快捷键 · 收起"},"default":"Esc"}
+  "version": "0.5.0",
+  "name": {
+    "en": "Composer Trio",
+    "zh-CN": "三条追问 · 桌面版"
+  },
+  "description": {
+    "en": "Three follow-ups via Magpie",
+    "zh-CN": "点击星光查看追问建议。支持模型跟随、自定义偏好和快捷键录制，需本机 Magpie。"
+  },
+  "author": "jayzqj",
+  "repository": "https://github.com/jayzqj/codexhost-composer-trio",
+  "settingsSchema": [
+    {
+      "key": "showManualTrigger",
+      "type": "boolean",
+      "label": {
+        "en": "Show prompt shortcut",
+        "zh-CN": "在权限按钮后显示追问图标"
+      },
+      "default": true
+    },
+    {
+      "key": "enabled",
+      "type": "boolean",
+      "label": {
+        "en": "Auto-generate suggestions",
+        "zh-CN": "自动生成三条建议（会调用 Magpie，可能计费）"
+      },
+      "default": false
+    },
+    {
+      "key": "tabAccept",
+      "type": "boolean",
+      "label": {
+        "en": "Enable accept shortcut",
+        "zh-CN": "启用填入快捷键"
+      },
+      "default": true
+    },
+    {
+      "key": "modelOverride",
+      "type": "string",
+      "label": {
+        "en": "Prediction model",
+        "zh-CN": "预测模型 ID（留空跟随当前会话）"
+      },
+      "default": ""
+    },
+    {
+      "key": "key_generate",
+      "type": "string",
+      "label": {
+        "en": "Shortcut · generate",
+        "zh-CN": "快捷键 · 生成或打开"
+      },
+      "default": "Alt+G"
+    },
+    {
+      "key": "key_refresh",
+      "type": "string",
+      "label": {
+        "en": "Shortcut · refresh",
+        "zh-CN": "快捷键 · 换一批"
+      },
+      "default": "Alt+R"
+    },
+    {
+      "key": "key_undo",
+      "type": "string",
+      "label": {
+        "en": "Shortcut · undo",
+        "zh-CN": "快捷键 · 回退"
+      },
+      "default": "Alt+Z"
+    },
+    {
+      "key": "key_auto",
+      "type": "string",
+      "label": {
+        "en": "Shortcut · auto",
+        "zh-CN": "快捷键 · 自动开关"
+      },
+      "default": "Alt+Shift+G"
+    },
+    {
+      "key": "key_accept",
+      "type": "string",
+      "label": {
+        "en": "Shortcut · accept",
+        "zh-CN": "快捷键 · 填入"
+      },
+      "default": "Tab"
+    },
+    {
+      "key": "key_dismiss",
+      "type": "string",
+      "label": {
+        "en": "Shortcut · dismiss",
+        "zh-CN": "快捷键 · 收起"
+      },
+      "default": "Esc"
+    },
+    {
+      "key": "effort",
+      "label": {
+        "en": "effort",
+        "zh-CN": "思考等级"
+      },
+      "type": "string",
+      "default": "medium"
+    },
+    {
+      "key": "count",
+      "label": {
+        "en": "count",
+        "zh-CN": "建议数量"
+      },
+      "type": "string",
+      "default": "3"
+    },
+    {
+      "key": "guidance",
+      "label": {
+        "en": "guidance",
+        "zh-CN": "自定义预测偏好"
+      },
+      "type": "string",
+      "default": ""
+    }
   ],
-  "desktop":{"apiVersion":1,"script":"desktop.js"},
-  "backend":{"apiVersion":1,"entry":"backend/index.mjs"}
+  "desktop": {
+    "apiVersion": 1,
+    "script": "desktop.js"
+  },
+  "backend": {
+    "apiVersion": 1,
+    "entry": "backend/index.mjs"
+  }
 }
