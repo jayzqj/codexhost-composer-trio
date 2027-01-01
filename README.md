@@ -6,6 +6,16 @@
 
 [下载最新安装包](https://github.com/jayzqj/codexhost-composer-trio/releases/latest) · [反馈问题](https://github.com/jayzqj/codexhost-composer-trio/issues)
 
+## 界面预览
+
+以下画面使用插件界面与虚构的读书会对话演示。点击图片可查看大图。
+
+| 选择追问建议 | 确认替换草稿 |
+| --- | --- |
+| [![用方向键选择建议，按 Tab 填入](assets/preview-0.png)](assets/preview-0.png) | [![在列表底部保留草稿或确认替换](assets/preview-1.png)](assets/preview-1.png) |
+| **预测偏好与模板** | **自定义快捷键** |
+| [![选择内置模板或新建个人模板](assets/preview-2.png)](assets/preview-2.png) | [![点击快捷键录制组合键](assets/preview-3.png)](assets/preview-3.png) |
+
 ## 安装前
 
 - 支持经 Codex Host 加载的官方 Codex Desktop、Host Web / PWA 及独立桌面壳。Web 端需要提供 session 和 conversation.observeMessages 的 Host。普通官方客户端需要先接入 Host。
