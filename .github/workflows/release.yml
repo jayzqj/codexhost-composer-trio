@@ -1,0 +1,28 @@
+name: Package Composer Trio
+on:
+  push:
+    branches: [main]
+    paths: [manifest.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          node --check desktop.js
+          node --check backend/index.mjs
+          version=$(node -p "require('./manifest.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          file="composer-trio-$version.zip"
+          zip -X "$file" manifest.json desktop.js backend/index.mjs README.md
+          unzip -t "$file"
+          gh release create "v$version" "$file" --target "$GITHUB_SHA" --title "Composer Trio v$version" --notes "从下方下载 composer-trio-$version.zip，通过 Codex Host 插件中心安装。依赖本机 Magpie，首次使用请查看 README。"
