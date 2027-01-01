@@ -51,6 +51,11 @@ export function activate(api){
   button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #548acf;outline-offset:-2px}
   button:disabled{opacity:.42;cursor:default}
   header,.row{display:flex;align-items:center;gap:6px;padding:4px 6px;min-height:42px}
+  section.compact{padding:5px;border-radius:13px}
+  .compact header{min-height:34px;padding:1px 5px}
+  .compact strong{font-size:14px}
+  .compact .option{min-height:36px;padding:7px 9px;gap:8px}
+  .compact .waiting{font-size:13px;font-weight:400}
   header{font-size:13px;color:var(--sub);flex-wrap:wrap}
   strong{font-size:15px;color:CanvasText;font-weight:600}
   .grow{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -135,7 +140,7 @@ export function activate(api){
     const row=card&&[...card.querySelectorAll('[class*="_modes_"],[data-composer-modes]')].find(x=>shown(x)&&x.querySelector('button'))
     if(row){
       if(webMount){webMount.dispose();webMount=null}
-      if(dock.parentElement!==row)row.append(dock)
+      if(row.firstElementChild!==dock)row.prepend(dock)
       return
     }
     if(webMount?.container.isConnected&&dock.isConnected)return
@@ -299,10 +304,16 @@ export function activate(api){
     view='';confirmDraft=null;box.style.display='none';star.setAttribute('aria-expanded','false');star.onmouseleave()
   }
   function position(){
-    const r=(editor.closest('[data-codex-composer-root],[data-composer-seat]')||editor).getBoundingClientRect()
+    const card=editor.closest('[class*="_card_"],[data-codex-composer-root]')||editor
+    const r=card.getBoundingClientRect()
+    const waiting=view==='list'&&!state
+    pane.classList.toggle('compact',view==='list')
+    const limit=waiting?338:view==='list'?460:490
+    const width=Math.max(0,Math.min(limit,window.innerWidth-24,Math.max(310,r.width)))
+    const left=Math.max(12,Math.min(r.left,window.innerWidth-width-12))
     const top=r.top>100?r.top:editor.getBoundingClientRect().top
     const height=Math.max(100,top-22)
-    Object.assign(box.style,{display:'block',left:r.left+'px',width:r.width+'px',bottom:Math.max(0,window.innerHeight-top+10)+'px',maxHeight:height+'px'})
+    Object.assign(box.style,{display:'block',left:left+'px',width:width+'px',bottom:Math.max(0,window.innerHeight-top+10)+'px',maxHeight:height+'px'})
     pane.style.maxHeight=height+'px'
   }
   function page(v,title,back){
@@ -566,11 +577,19 @@ export function activate(api){
   function render(){
     const h=page('list','追问建议')
     const s=state
+    if(!s){
+      const label=h.querySelector('strong')
+      label.classList.add('waiting')
+      label.setAttribute('role','status')
+      label.textContent=web&&session()?.running?'等本轮回复完成后再查看建议':'请等回复完成，或滚动到最新回复'
+      btn(h,'追问建议设置',settings,'gear','',true)
+      return
+    }
     btn(h,'上一批',undo,'undo').disabled=!s?.history.length||s.busy
     btn(h,'换一批',()=>open(true),'refresh').disabled=!!s?.busy||!s
     node('span',h,'separator')
     btn(h,'追问建议设置',settings,'gear','',true)
-    if(!s||s.msg)node('div',pane,'note',s?.msg||'等待本轮回复完成，或滚动到最新回复后再打开。').setAttribute('role','status')
+    if(s.msg)node('div',pane,'note',s.msg).setAttribute('role','status')
     s?.items.forEach((item,i)=>{
       const b=btn(pane,item,()=>fill(i),'arrow','option'+(idx===i?' active':''))
       icon(b,'enter');b.title=item+' · '+(s.model||'')+' · '+levels[prefs.effort]
