@@ -33,4 +33,4 @@ jobs:
           done
           zip -X "$file" manifest.json desktop.js web/index.mjs backend/index.mjs README.md icon.png "${images[@]}"
           unzip -t "$file"
-          gh release create "v$version" "$file" icon.png "${images[@]}" --target "$GITHUB_SHA" --title "下一句 · 智能追问 v$version" --notes "新增四张界面预览，展示追问建议、草稿确认、预测偏好及快捷键。示例对话为虚构内容。下载下方 composer-trio-$version.zip，在插件中心导入。"
+          gh release create "v$version" "$file" icon.png "${images[@]}" --target "$GITHUB_SHA" --title "下一句 · 智能追问 v$version" --notes "修复原生灰色建议未接受时误触发草稿确认的问题。保留已有文字、图片及文件引用的替换确认。下载下方 composer-trio-$version.zip，在插件中心导入。"

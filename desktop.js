@@ -613,7 +613,13 @@ define({activate(api){
   function draft(el){
     if(el.tagName==='TEXTAREA')return el.value
     const copy=el.cloneNode(true)
-    copy.querySelectorAll('[data-instant-prediction],.ProseMirror-widget:not([data-mention]),.ProseMirror-trailingBreak').forEach(x=>x.remove())
+    // Native predictions can leave a ProseMirror caret spacer beside the widget.
+    // Ignore only the editor's sourceless separator, never an attached image.
+    copy.querySelectorAll([
+      '[data-instant-prediction]', 'span[data-cumberbatch]',
+      '.ProseMirror-widget:not([data-mention])', '.ProseMirror-trailingBreak',
+      'img.ProseMirror-separator:not([src]):not([srcset])'
+    ].join(',')).forEach(x=>x.remove())
     return copy.textContent.replace(/[\u200b\ufeff]/g,'')||copy.querySelector('img,[contenteditable="false"]')?.outerHTML||''
   }
   function keepDraft(){
